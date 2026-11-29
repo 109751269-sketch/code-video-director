@@ -81,7 +81,7 @@ references/
   cards-index.json      同内容机器读版，pick_cards.py 直接吃
   intake.md             三个决策的问法与判定、文案三种入口的流程
   audio-and-timing.md   配音引擎、逐句合成、五档对齐协议与 TS 实现、字幕同步
-  outsource-shot.md     外挂镜头：申请四要素、给 B 的 brief、交付契约、四条硬约束
+  outsource-shot.md     外挂镜头：申请四要素、brief 字段、交付契约、四条硬约束
   routing.md            镜头标签定义、完整路由表、混合编排
   pitfalls.md           各引擎启动命令与已验证的崩溃修复（2 核/4GB 必读）
   presets.md            画幅、配色、字体、字幕、命名、渲染命令模板

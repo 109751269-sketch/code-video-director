@@ -239,7 +239,7 @@ radial-wave 方向相反。
 处理方式：这一镜外包给技能 anything-to-explainer，由它手写组件、单独渲一个 mp4
 交回来，CVD 当素材播。CVD 工程里不会多一行自写代码。
 
-代价：多 20–40 分钟渲染；镜头是成品，改字要回 B 重渲；全片外挂上限 2 个，这是第 1 个。
+代价：多 20–40 分钟渲染；镜头是成品，改字要回 `anything-to-explainer` 重渲；全片外挂上限 2 个，这是第 1 个。
 
 要这么做吗？
 ```
@@ -250,7 +250,7 @@ radial-wave 方向相反。
 
 ### 交付契约
 
-B 交回来的是**一个 mp4**，不是代码：
+`anything-to-explainer` 交回来的是**一个 mp4**，不是代码：
 
 | 项 | 规格 |
 |---|---|
@@ -276,7 +276,7 @@ python3 scripts/make_brief.py build/plan.json --shots shots.json --out briefs/
 
 1. **只能用在硬切位**。前后要连续运镜的拼不了——两个工程各渲一段，接缝处色温、字体粗细都会跳。
 2. **全片最多 2 个外挂镜头**。第 3 个出现时停下重新评估：不是镜头做不了，是这条片子不该用 CVD 做，整片转 `anything-to-explainer`。
-3. **色差靠后期统一**。合成时压一层 `curves=preset=medium_contrast`，不要求 B 接受主题注入（改它的 `ui.tsx` 会反过来污染 B）。
+3. **色差靠后期统一**。合成时压一层 `curves=preset=medium_contrast`，不要求它接受主题注入（改它的 `ui.tsx` 会反过来污染它自己的色板）。
 4. **工程里不许有 `src/shots/CUSTOM/`**。外挂镜头在 composition 里就是 `<OffthreadVideo src={staticFile('shots/s07.mp4')}>`，地位和一张卡完全相同。
 
 ### 什么时候整片转走
@@ -315,7 +315,7 @@ CVD 做的是**"一件事怎么解释清楚"**，不是"一个人怎么让人记
 
 - `references/intake.md`：D1/D2/D3 三个决策的问法与判定标准、文案三种入口的详细流程
 - `references/audio-and-timing.md`：配音引擎选择、逐句切分、时长对齐协议与 TS 实现、字幕同步
-- `references/outsource-shot.md`：外挂镜头协议——申请四要素、给 B 的 brief 字段、交付契约、四条硬约束、整片转走的判断
+- `references/outsource-shot.md`：外挂镜头协议——申请四要素、brief 字段、交付契约、四条硬约束、整片转走的判断
 - `references/cards-index.md`：124 张卡的人读表格，选卡先看它
 - `references/routing.md`：镜头标签定义、完整路由表、混合编排流程
 - `references/pitfalls.md`：每个引擎的启动命令、已验证的崩溃与修复（2 核 / 4GB 机器必读）
