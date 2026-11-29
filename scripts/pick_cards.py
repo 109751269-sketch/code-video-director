@@ -85,14 +85,18 @@ def score(card, toks, slot, target=None):
     s += AFFINITY[slot].get(card['cat'], 0)
     d = card['secs']
     if target:
-        # 有配音时按句长选卡：卡长越接近这句语音，后面越不用对齐
+        # 有配音时按句长选卡：卡长越接近这句语音，后面越不用对齐。
+        # 权重必须压过词匹配——否则短句会被"词对了但卡长 3 倍"的卡抢走，
+        # 结果只能播到 30%，观众刚看清就切了。
         rel = abs(d - target) / target
         if rel <= 0.15:
             s += 7
         elif rel <= 0.35:
             s += 3
-        elif rel > 0.60:
+        elif rel <= 0.60:
             s -= 6
+        else:
+            s -= 6 + 18 * min(rel - 0.60, 2.0)
     else:
         if 3 <= d <= 7:
             s += 2

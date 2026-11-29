@@ -121,6 +121,34 @@ def main():
     plan_shots = []
     warnings = []
 
+    # frames 与 start/end 一致性检查：改了 frames 却没重排 start/end 时，
+    # plan.json 会静默错位（画面按旧轴走，音频按新轴走），而且事后查不出来。
+    # 重排时**保留每句之间原有的间隔**——章节末多停 1.5s 是刻意的，不是错位。
+    _lines = timing.get("lines", [])
+    _lead = int(timing.get("lead", 0))
+    _gap = int(timing.get("gap", 0))
+    # 先记下每句与上一句的实际间隔（首句用 lead）
+    _spacing = []
+    _prev_end = None
+    for _l in _lines:
+        _s = int(_l.get("start", 0))
+        _spacing.append(_lead if _prev_end is None else max(0, _s - _prev_end))
+        _prev_end = int(_l.get("end", _s + int(_l["frames"])))
+
+    _cur = _lead
+    _drift = 0
+    for _i, _l in enumerate(_lines):
+        if int(_l.get("start", _cur)) != _cur or int(_l.get("end", 0)) != _cur + int(_l["frames"]):
+            _drift += 1
+        _l["start"] = _cur
+        _l["end"] = _cur + int(_l["frames"])
+        _cur = _l["end"] + (_spacing[_i + 1] if _i + 1 < len(_spacing) else _gap)
+    if _drift:
+        warnings.append({
+            "shot": 0, "level": "info",
+            "msg": f"timing.json 里有 {_drift} 句的 start/end 与 frames 不一致，已按 frames 重排轴（保留原有句间隔）",
+        })
+
     for line in timing.get("lines", []):
         sid = line["id"]
         card = line.get("card") or ""
@@ -210,7 +238,11 @@ def main():
             })
 
     total = max((s["to"] for s in plan_shots), default=0)
-    total = max(total, int(timing.get("total_frames", 0)))
+    if not _drift:
+        total = max(total, int(timing.get("total_frames", 0)))
+    elif _lines:
+        # 重排过轴就以重排结果为准，旧 total_frames 已经不可信
+        total = max(total, _cur - _gap + int(timing.get("tail", 0)))
     if total % 2:
         total += 1
 
@@ -255,11 +287,15 @@ def main():
     if errs:
         print(f"\n{len(errs)} 条警告（要处理，否则画面会出问题）：")
         for w in errs:
-            print(f"  ! 第 {w['shot']} 句 [{w['card']}] {w['msg']}")
+            _c = f"[{w['card']}] " if w.get('card') else ""
+            _id = f"第 {w['shot']} 句 " if w.get('shot') else ""
+            print(f"  ! {_id}{_c}{w['msg']}")
     if infos:
         print(f"\n{len(infos)} 条提示（不影响出片）：")
         for w in infos:
-            print(f"  · 第 {w['shot']} 句 [{w['card']}] {w['msg']}")
+            _c = f"[{w['card']}] " if w.get('card') else ""
+            _id = f"第 {w['shot']} 句 " if w.get('shot') else ""
+            print(f"  · {_id}{_c}{w['msg']}")
     if not errs:
         print("\n无阻塞问题：所有卡片都在安全区间内。")
 
