@@ -13,7 +13,7 @@
 | # | 决策 | 默认 | 什么时候可以直接做 |
 |---|---|---|---|
 | **D1** | 文案与叙事从哪来 | 无 | 用户给的稿能直接念 |
-| **D2** | 镜头用卡库还是手写 | **卡库** | 永远默认卡库；手写要单独申请 |
+| **D2** | 卡库够不够用 | **够用** | 永远默认卡库；不够用时整镜外包给 `anything-to-explainer`，需用户同意 |
 | **D3** | 要不要配音 | 无 | 用户明确说过要 / 不要 |
 
 ## 三个引擎
@@ -24,7 +24,9 @@
 | **iart（light tier）** | 单个 HTML + Canvas `draw(t)` 纯函数 | 曲线 / 柱状 / 粒子，一张画面讲透一件事 | 多镜头叙事、复杂排版 |
 | **hyperframes** | HTML + CSS + GSAP → headless Chrome | 复用现成网页、整页排版、连续运镜 | 官方渲染路径不可靠，需自建 seek |
 
-默认没有"自己写一套组件"这条路。卡对不上构图时：换同族卡 → 改卡内文案/配色/坐标 → 整页交给 hyperframes → 都不行才申请手写（需用户同意）。
+**本技能内部没有"自己写一套组件"这条路。** 卡对不上构图时：换同族卡 → 改卡内文案/配色/坐标 → 整页交给 hyperframes → 都不行才向用户申请，把**这一镜外包给技能 `anything-to-explainer`**。
+
+外包的含义：由它手写组件、单独渲成一个成品 mp4 交回来，CVD 当素材播（`<OffthreadVideo src="shots/s07.mp4">`）。CVD 侧零代码耦合，也绝不留 `src/shots/CUSTOM/` 这类入口。硬约束：只能用在硬切位、全片最多 2 个、不带字幕与音轨。详见 `references/outsource-shot.md`。
 
 ## 一条专题怎么走
 
@@ -73,13 +75,13 @@ bash scripts/verify_video.sh out/xxx.mp4 0.5 3.2 8.0
 ## 目录
 
 ```
-SKILL.md                 运行规则：三个决策、六道闸、五档对齐、逃生舱
+SKILL.md                 运行规则：三个决策、六道闸、五档对齐、外挂镜头
 references/
   cards-index.md        124 张卡的人读表（卡名/类别/时长/能量/版式/适合位）
   cards-index.json      同内容机器读版，pick_cards.py 直接吃
   intake.md             三个决策的问法与判定、文案三种入口的流程
   audio-and-timing.md   配音引擎、逐句合成、五档对齐协议与 TS 实现、字幕同步
-  custom-shots.md       逃生舱：申请模板、三条继承规则、如何回补卡库
+  outsource-shot.md     外挂镜头：申请四要素、给 B 的 brief、交付契约、四条硬约束
   routing.md            镜头标签定义、完整路由表、混合编排
   pitfalls.md           各引擎启动命令与已验证的崩溃修复（2 核/4GB 必读）
   presets.md            画幅、配色、字体、字幕、命名、渲染命令模板

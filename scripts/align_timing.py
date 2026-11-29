@@ -126,6 +126,25 @@ def main():
         card = line.get("card") or ""
         target = int(line["frames"])
 
+        # 外挂镜头：卡库没有这张卡，由技能 anything-to-explainer 渲成成品 mp4。
+        # 它的时长天然等于音频帧数（画面跟着声音走），不需要 remap，也不需要逼近卡库时长。
+        is_external = (
+            card in ("outsource", "external")
+            or line.get("source") == "anything-to-explainer"
+        )
+        if is_external:
+            entry = {
+                "id": sid, "card": card or "outsource",
+                "card_frames": target, "target_frames": target,
+                "from": int(line["start"]), "to": int(line["end"]),
+                "mode": "external", "delta": 0.0,
+                "head": 0, "tail": 0, "mid_src": 0, "mid_dst": 0,
+                "hold_speed": None, "fallback": None,
+                "source": "anything-to-explainer", "needs_mp4": True,
+            }
+            plan_shots.append(entry)
+            continue
+
         if card in over:
             if "frames" in over[card]:
                 card_frames = over[card]["frames"]
@@ -195,12 +214,14 @@ def main():
     if total % 2:
         total += 1
 
+    ext = [s for s in plan_shots if s.get("mode") == "external"]
     plan = {
         "fps": fps,
         "total_frames": total,
         "duration_sec": round(total / fps, 2),
         "voice_wav": timing.get("voice_wav", "voice.wav"),
         "shots": plan_shots,
+        "external_shots": [{"id": s["id"], "frames": s["target_frames"], "source": s["source"]} for s in ext],
         "warnings": warnings,
     }
 
@@ -219,6 +240,15 @@ def main():
 
     print(f"\n总长 {total} 帧 / {total / fps:.2f}s / fps={fps}")
     print(f"方案：{out_path}")
+
+    if ext:
+        print(f"\n{len(ext)} 个外挂镜头（卡库没有，须由技能 anything-to-explainer 渲成 mp4）：")
+        for s in ext:
+            print(f"  → 第 {s['id']} 句  {s['target_frames']} 帧  "
+                  f"({s['target_frames'] / fps:.2f}s)  从第 {s['from']} 帧起")
+        print("  生成 brief：python3 scripts/make_brief.py %s --shots shots.json" % out_path)
+        if len(ext) > 2:
+            print("  ⚠ 超过 2 个外挂镜头：说明这条片子与卡库不匹配，考虑整片改用 anything-to-explainer")
 
     errs = [w for w in warnings if w.get("level") != "info"]
     infos = [w for w in warnings if w.get("level") == "info"]
