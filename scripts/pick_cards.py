@@ -63,7 +63,7 @@ def tokens(topic):
     out -= {'的是', '这个', '一个', '我们', '可以', '什么', '如何', '以及', '进行', '因为', '所以'}
     return out
 
-def score(card, toks, slot):
+def score(card, toks, slot, target=None):
     s = 0.0
     name = card['name'].lower()
     blob_use = card['use']
@@ -84,13 +84,23 @@ def score(card, toks, slot):
     s += ENERGY_FIT[slot].get(card['energy'], 0)
     s += AFFINITY[slot].get(card['cat'], 0)
     d = card['secs']
-    if 3 <= d <= 7:
-        s += 2
-    elif d > 9 or d < 1.5:
-        s -= 2
+    if target:
+        # 有配音时按句长选卡：卡长越接近这句语音，后面越不用对齐
+        rel = abs(d - target) / target
+        if rel <= 0.15:
+            s += 7
+        elif rel <= 0.35:
+            s += 3
+        elif rel > 0.60:
+            s -= 6
+    else:
+        if 3 <= d <= 7:
+            s += 2
+        elif d > 9 or d < 1.5:
+            s -= 2
     return s
 
-def pick(topic, per_slot=3):
+def pick(topic, per_slot=3, target=None):
     data = json.load(open(INDEX))
     cards = data['cards']
     toks = tokens(topic)
@@ -102,7 +112,7 @@ def pick(topic, per_slot=3):
         for c in cards:
             if any(c['name'] == u for u in taken):
                 continue
-            sc = score(c, toks, slot)
+            sc = score(c, toks, slot, target)
             for u in used[-2:]:
                 if u['cat'] == c['cat']:
                     sc -= 2.5
@@ -120,10 +130,11 @@ def main():
     ap.add_argument('--topic', required=True)
     ap.add_argument('--slot')
     ap.add_argument('--per-slot', type=int, default=3)
+    ap.add_argument('--dur', type=float, default=None, help='目标时长（秒）：有配音时按句长选卡，卡长会向这个值靠')
     ap.add_argument('--json', action='store_true')
     a = ap.parse_args()
 
-    toks, res = pick(a.topic, a.per_slot)
+    toks, res = pick(a.topic, a.per_slot, a.dur)
     if a.slot:
         res = [r for r in res if r['slot'] == a.slot]
     print('# 专题：%s' % a.topic)
@@ -139,10 +150,13 @@ def main():
         acc = 0
         for r in res:
             c = r['candidates'][0]
-            dur = min(max(c['secs'], 2.5), 7.0)
-            shots.append({'id': len(shots) + 1, 'start': round(acc, 1), 'dur': round(dur, 1),
-                          'kind': kind_of(c), 'motion': motion_of(c), 'note': '%s · %s' % (c['name'], c['catZh']),
-                          'card': c['name'], 'needs_review': True})
+            dur = min(max(c['secs'], 2.5), 7.0)      # 卡的真实时长，不要被 --dur 覆盖
+            shot = {'id': len(shots) + 1, 'start': round(acc, 1), 'dur': round(dur, 1),
+                    'kind': kind_of(c), 'motion': motion_of(c), 'note': '%s · %s' % (c['name'], c['catZh']),
+                    'card': c['name'], 'needs_review': True}
+            if a.dur:
+                shot['target_dur'] = a.dur          # 目标时长另存，供 align_timing 参考
+            shots.append(shot)
             acc += dur
         print('\n## shots.json 骨架（needs_review 全部为 true，改完再喂 route.py）')
         print(json.dumps({'title': a.topic[:20], 'canvas': '1920x1080', 'fps': 30, 'shots': shots},
