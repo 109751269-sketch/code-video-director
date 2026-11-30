@@ -4,7 +4,7 @@
 
 用代码逐帧渲染做**全流程**讲解视频（video-as-code），不调用任何视频生成模型。
 
-给一个专题，从文案到成片一条龙：定稿 → 六位骨架选卡 → 三引擎路由 → 可选 AI 配音并自动对齐 → 预检 → 交付。
+给一个专题，从文案到成片一条龙：定稿 → 六位骨架选卡 → 关系→动作自检 → 三引擎路由 → 可选 AI 配音并自动对齐 → 可选 BGM/音效 → 预检 → 交付。
 
 ## 三个必问的决策
 
@@ -82,6 +82,10 @@ references/
   intake.md             三个决策的问法与判定、文案三种入口的流程
   audio-and-timing.md   配音引擎、逐句合成、五档对齐协议与 TS 实现、字幕同步
   outsource-shot.md     外挂镜头：申请四要素、brief 字段、交付契约、四条硬约束
+  meaning-to-motion.md  内容关系 → 可视动作映射；定卡后写分镜前读（防逐句贴卡 PPT）
+  style-to-card.md      画风原文 → 卡参数六项；跨镜统一与多章风格
+  music-and-sound.md    BGM 四案、时间窗、与口播关系、音效卡点、混音
+  attribution.md        三份方法文档的外部来源与许可边界
   routing.md            镜头标签定义、完整路由表、混合编排
   pitfalls.md           各引擎启动命令与已验证的崩溃修复（2 核/4GB 必读）
   presets.md            画幅、配色、字体、字幕、命名、渲染命令模板
@@ -114,6 +118,20 @@ agents/                 豆包 / OpenAI 的 display_name 与触发策略
 - hyperframes 官方渲染路径会出 0 帧，必须自建 `seek(t)` 逐帧截图；且 `code-slice-hero`、`chromatic-radial-split` 在本机 seek 无效，`aurora` 需 WebGPU。
 - iart 体系只有规格与 starter，没有预置成片样片。
 - 文档里的命令用 `python3` / `bash`；Windows 环境换成 `python` / PowerShell。
+- **BGM 仍需外部生成**：CVD 只给四案方案、时间窗、卡点与混音原则（`references/music-and-sound.md`），不内置音乐生成器；要音频自行接 ACE-Step 等本机工具。
+- **画风能力受卡库限制**：`style-to-card.md` 教怎么在选定卡上落画风，但 124 卡本身的构图/材质范围决定了上限；超出范围走外挂镜头协议。
+
+## 方法层补充（v1.1）
+
+CVD 原有强项是"选卡 → 路由 → 对齐 → 验收"的执行链，缺的是三层方法。已补为纯文档，不改脚本、不改路由规则、不增加运行时依赖：
+
+| 缺口 | 补的文档 | 何时用 |
+|---|---|---|
+| 选完卡不知道"这一镜靠什么变化承载意思"，容易做成逐句贴卡 | `references/meaning-to-motion.md` | 闸三定卡后、写分镜前 |
+| 只会改配色，不会把指定画风落到卡上 | `references/style-to-card.md` | 需要指定画风或复刻参考片时 |
+| 完全没有 BGM 层 | `references/music-and-sound.md` | 要音乐/音效时 |
+
+三份文档的方法参考了外部项目并按其骨架重写，来源、快照 commit 与许可边界见 [references/attribution.md](references/attribution.md)：**未复制其代码，未引入其目录结构，不产生运行时依赖。**
 
 ## 它不做什么
 

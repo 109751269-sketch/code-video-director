@@ -69,7 +69,7 @@ args = ap.parse_args()
 SRC = args.library
 if not os.path.exists(SRC):
     sys.exit(f'卡库不存在：{SRC}\n用 --library 指定 shotcraft/gallery/api/library.json 的真实路径')
-d = json.load(open(SRC))
+d = json.load(open(SRC, encoding='utf-8'))
 cards = []
 for c in d['cards']:
     cards.append({
@@ -92,7 +92,7 @@ json.dump({'version': 1, 'source': 'video-shotcraft/gallery/api/library.json',
                'evidence': '证据 10–18s：数字/图表/操作', 'compare': '对比 18–26s：并列与判定',
                'verdict': '结论 26–32s：大字落判', 'outro': '收尾 32–36s：标志定格',
                'bridge': '过桥：镜头之间的转场'}},
-          open(OUT_JSON, 'w'), ensure_ascii=False, indent=1)
+          open(OUT_JSON, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
 rows = ['# 卡片索引（124 张 · 选卡用）', '',
         '用途：给一个专题，先按题材关键词排序候选，再按"位"（hook/define/evidence/compare/verdict/outro）定卡。',
@@ -103,6 +103,6 @@ for c in cards:
     rows.append('| `%s` | %s | %sg | %s | %s | %s | %s |' % (
         c['name'], c['catZh'], c['secs'], c['energy'], c['layout'],
         '/'.join(c['slots']), c['summary'][:54].replace('|', '/').replace('\n', ' ')))
-open(OUT_MD, 'w').write('\n'.join(rows) + '\n')
+open(OUT_MD, 'w', encoding='utf-8').write('\n'.join(rows) + '\n')
 print(len(cards), 'cards ->', OUT_JSON)
 print('md lines', len(rows))

@@ -105,7 +105,7 @@ def score(card, toks, slot, target=None):
     return s
 
 def pick(topic, per_slot=3, target=None):
-    data = json.load(open(INDEX))
+    data = json.load(open(INDEX, encoding='utf-8'))
     cards = data['cards']
     toks = tokens(topic)
     out = []
